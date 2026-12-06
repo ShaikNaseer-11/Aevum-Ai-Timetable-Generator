@@ -3,7 +3,7 @@
 **AI-powered timetable generation for faculty, classrooms and labs**
 Centre for Artificial Intelligence | Session: Jan-June 2026
 
-> By **Shaik Naseer**, Toshif Ali and Aditya Yadav
+> By **Shaik Naseer**
 
 ---
 
