@@ -47,7 +47,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Then open **http://localhost:8000** in your browser. The database is created and seeded automatically on first start.
+Then open **https://aevum-ai-timetable-generator.up.railway.app** in your browser. The database is created and seeded automatically on first start.
 
 ---
 
