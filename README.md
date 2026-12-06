@@ -1,173 +1,162 @@
-<<<<<<< HEAD
-# 🧠 AI Timetable Generator
+# Aevum: AI Clash-Free Timetable Generator
 
-**AI-Powered Timetable Generation System**  
-*Centre for Artificial Intelligence — Session: Jan–June 2026*
+**AI-powered timetable generation for faculty, classrooms and labs**
+Centre for Artificial Intelligence | Session: Jan-June 2026
 
-> By **Toshif Ali** and **Aditya Yadav**
+> By **Shaik Naseer**, Toshif Ali and Aditya Yadav
 
 ---
 
-## 📋 Overview
+## Overview
 
-An intelligent web application that automatically generates optimized, conflict-free class schedules for educational institutions using **Constraint Satisfaction Problem (CSP)** algorithms with **Greedy Construction + Hill Climbing Optimization**.
+Aevum is a web application that automatically generates optimized, conflict-free class timetables for educational institutions. It models scheduling as a **Constraint Satisfaction Problem (CSP)** and solves it with **greedy construction followed by hill-climbing optimization**.
 
 ### Key Features
-- ✅ **Automated Timetable Generation** — AI generates schedules in seconds
-- ✅ **Zero Conflict Guarantee** — No teacher, room, or class overlaps
-- ✅ **Constraint-Aware Scheduling** — Handles hard & soft constraints
-- ✅ **Interactive Web Interface** — Beautiful dark-themed SPA
-- ✅ **Real-Time Conflict Analysis** — Detects and reports all violations
-- ✅ **Multi-Format Export** — CSV, JSON, and Print-ready output
-- ✅ **Pre-Loaded Real Data** — 6th Semester data from Centre for AI
-- ✅ **Full CRUD Operations** — Add/Edit/Delete all entities
+- **Automated generation:** a full timetable in about 5 seconds
+- **Clash prevention:** faculty, room and class overlaps are treated as hard constraints
+- **Constraint-aware:** hard and soft constraints, faculty preferred slots, synchronised common subjects
+- **Lab handling:** lab subjects are placed in lab rooms
+- **Conflict analysis:** every violation is detected and explained
+- **Configurable:** days, periods, short breaks and lunch can be changed in Settings
+- **Manual editing:** add, edit or delete entries; scores and conflicts update instantly
+- **Export:** CSV, JSON and print-ready output
+- **Sample data:** pre-loaded 6th-semester data from the Centre for AI
 
 ---
 
-## 🚀 How to Run
+## How to Run
 
 ### Prerequisites
-- Python 3.10+ with virtual environment (`ml-env`)
+- Python 3.10 or newer
 
-### Start the Application
+### Steps
 
 ```bash
-# Navigate to the app directory
-cd "ML_PROJECTS/Ai time table Generator/app"
+# 1. Clone the repository
+git clone https://github.com/<your-username>/aevum-ai-timetable-generator.git
+cd aevum-ai-timetable-generator
 
-# Activate virtual environment
-source /Users/adityayadav/ML_PROJECTS/ml-env/bin/activate
+# 2. (Optional) create a virtual environment
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 
-# Install dependencies (first time only)
+# 3. Install dependencies
 pip install -r requirements.txt
 
-# Start the server
+# 4. Start the server
 python run.py
 ```
 
-Then open **http://localhost:8000** in your browser.
+Then open **http://localhost:8000** in your browser. The database is created and seeded automatically on first start.
 
 ---
 
-## 🏗️ System Architecture (MVC Pattern)
+## System Architecture
 
 ```
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   Frontend   │────▶│   Backend    │────▶│  AI Engine   │
-│  (HTML/CSS/  │◀────│  (FastAPI)   │◀────│  (CSP Solver)│
-│    JS SPA)   │     │              │     │              │
-└──────────────┘     └──────┬───────┘     └──────────────┘
-                            │
-                     ┌──────▼───────┐
-                     │   Database   │
-                     │   (SQLite)   │
-                     └──────────────┘
++--------------+     +--------------+     +--------------+
+|   Frontend   |---->|   Backend    |---->|  AI Engine   |
+| (HTML/CSS/JS)|<----|  (FastAPI)   |<----|  (CSP Solver)|
++--------------+     +------+-------+     +--------------+
+                            |
+                     +------v-------+
+                     |   Database   |
+                     |   (SQLite)   |
+                     +--------------+
 ```
 
 ### Technology Stack
 | Component | Technology |
 |-----------|-----------|
-| Frontend | HTML5 + Vanilla CSS + JavaScript (SPA) |
-| Backend | Python FastAPI |
+| Frontend | HTML5, CSS3, JavaScript (single-page app) |
+| Backend | Python, FastAPI |
 | Database | SQLite with SQLAlchemy ORM |
-| AI Engine | CSP Solver (Pure Python) |
-| Server | Uvicorn ASGI |
+| Validation | Pydantic |
+| AI Engine | CSP solver (pure Python) |
+| Server | Uvicorn (ASGI) |
 
 ---
 
-## 🧬 AI Algorithm — CSP Solver
+## AI Algorithm
 
-### Hard Constraints (Must NEVER violate)
-- **C1:** Faculty cannot teach in 2 rooms at the same time
-- **C2:** Room cannot host 2 classes at the same time
-- **C3:** Class cannot have 2 subjects at the same time
+### Hard Constraints (must never be violated)
+- **C1:** a faculty member cannot be in two rooms at the same time
+- **C2:** a room cannot host two classes at the same time
+- **C3:** a class cannot have two subjects at the same time
+- Rooms are limited to their permitted classes and subjects
+- Common subjects are synchronised across classes
 
-### Soft Constraints (Optimization quality)
-- **S1:** Balanced daily workload for faculty
-- **S2:** Limit continuous lectures to max 2 hours
-- **S3:** Balanced class schedules across the week
-- **S4:** Subject spread across different days
+### Soft Constraints (quality optimization)
+- **S1:** avoid gaps in faculty days
+- **S2:** at most 2 continuous lectures
+- **S3:** balanced daily workload
+- **S4:** labs placed in lab rooms
+- Each subject spread across different days
 
-### Algorithm Phases
-1. **Greedy Construction** — Assigns most-constrained tasks first
-2. **Hill Climbing Optimization** — Iteratively swaps slots to improve fitness
-3. **Multi-Attempt Best Selection** — Runs multiple attempts, picks the best
+### Phases
+1. **Greedy construction:** most-constrained classes are placed first
+2. **Hill-climbing optimization:** slots are swapped to remove violations and improve the score
+3. **Best-attempt selection:** several attempts run and the best valid schedule is kept
 
-### Fitness Score = Hard Score (50%) + Soft Score (50%)
-- 0 hard violations → base 50 + soft optimization
-- Any violation → severe penalty, triggering more iterations
+**Fitness score** combines a hard-constraint score and a soft-constraint score. Any violation is penalised heavily, which triggers more optimization.
 
----
-
-## 📊 Pre-Loaded Data (6th Semester)
-
-| Entity | Count | Source |
-|--------|-------|--------|
-| Faculty | 16 | Dr. Pawan Dubey, Dr. Tej Singh, Dr. Prerna Mishra, etc. |
-| Subjects | 18 | AI for Robotics, Image Processing, Deep Learning, NLP, etc. |
-| Rooms | 13 | J119, M101-M205, SH2, HPC Lab, M105 Lab |
-| Classes | 3 | AIR-VI, AI&DS-VI, AIML-VI |
-| Faculty-Subject | 24 | Real assignments from the master timetable |
-| Class-Subject | 20 | With actual hours/week |
+If the input data is over-constrained (for example, too few rooms or faculty), the engine still returns its best result and reports each remaining violation with a reason.
 
 ---
 
-## 📁 Project Structure
+## Sample Data (6th Semester)
+
+Seed data comes from the Centre for AI 6th-semester master timetable and includes faculty, subjects, rooms, classes and faculty-subject and class-subject assignments. You can add, edit or delete all of them from the Data Management page.
+
+---
+
+## Project Structure
 
 ```
-Ai time table Generator/
-├── (Project PDFs and Reference Documents)
-├── app/
-│   ├── run.py                  # Entry point — starts the server
-│   ├── requirements.txt        # Python dependencies
-│   ├── timetable.db           # SQLite database (auto-created)
-│   ├── backend/
-│   │   ├── __init__.py
-│   │   ├── main.py            # FastAPI server + all API routes
-│   │   ├── models.py          # SQLAlchemy + Pydantic models
-│   │   ├── database.py        # DB setup + seed data
-│   │   └── ai_engine.py       # CSP solver AI engine
-│   └── static/
-│       ├── index.html         # Main SPA page
-│       ├── css/
-│       │   └── styles.css     # Complete design system
-│       └── js/
-│           └── app.js         # Frontend application logic
-└── README.md
+aevum-ai-timetable-generator/
+├── run.py                  # Entry point: starts the server
+├── requirements.txt        # Python dependencies
+├── README.md
+├── LICENSE
+├── .gitignore
+├── backend/
+│   ├── __init__.py
+│   ├── main.py             # FastAPI server and all API routes
+│   ├── models.py           # SQLAlchemy and Pydantic models
+│   ├── database.py         # DB setup and seed data
+│   ├── config.py           # Days, periods and break settings
+│   └── ai_engine.py        # CSP solver
+└── static/
+    ├── index.html          # Main single-page app
+    ├── css/styles.css      # Design system
+    └── js/app.js           # Frontend logic
 ```
 
----
-
-## 🎯 Test Results
-
-| Test Case | Status | Description |
-|-----------|--------|-------------|
-| Basic Input | ✅ Passed | Correct timetable generated for 3 classes |
-| Conflict Handling | ✅ Passed | 0 hard violations (no overlapping) |
-| Limited Slots | ✅ Passed | Optimized schedule distribution |
-| Invalid Input | ✅ Passed | Proper validation with error messages |
-| Performance | ✅ Passed | Generation in < 0.1 seconds |
-| Fitness Score | ✅ Passed | Consistently above 90% |
+`timetable.db` and `config.json` are created automatically on first run.
 
 ---
 
-## 📱 Pages
+## Pages
 
-1. **Dashboard** — Overview with statistics and quick actions
-2. **Data Management** — CRUD for Faculty, Subjects, Rooms, Classes, Assignments
-3. **Generate Timetable** — AI-powered generation with parameter control
-4. **View Timetable** — Interactive grid with class filtering and lunch break
-5. **Conflict Analysis** — Real-time conflict detection and reporting
-6. **Export & Download** — CSV, JSON, and Print options
+1. **Dashboard:** statistics and quick actions
+2. **Data Management:** CRUD for faculty, subjects, rooms, classes and assignments
+3. **Generate Timetable:** AI generation with parameter control
+4. **View Timetable:** interactive grid with class filtering, breaks and lunch
+5. **Conflict Analysis:** conflict detection and reporting
+6. **Export and Download:** CSV, JSON and print
+7. **Settings:** active days, period timings and breaks
 
 ---
 
-## 🔮 Future Enhancements
-- Machine Learning for prediction-based scheduling
-- Mobile app integration
+## Future Enhancements
+- Machine-learning-based scheduling prediction
+- Mobile app
 - Cloud database support
-- Real-time editing and drag-and-drop
+- Drag-and-drop editing
 - Multi-semester management
-=======
-# AI-Time-Table
->>>>>>> 18a110280e0c68a86c3538283c6ca6ecebe9f870
+
+---
+
+## License
+
+Released under the MIT License.
