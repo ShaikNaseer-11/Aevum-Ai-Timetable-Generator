@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.vscode/
+.git/
+*.db-journal
+*.db-wal
+*.db-shm
+project_code_report.md
