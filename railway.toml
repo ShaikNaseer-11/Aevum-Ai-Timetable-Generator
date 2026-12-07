@@ -1,0 +1,7 @@
+[build]
+builder = "RAILPACK"
+
+[deploy]
+startCommand = "python run.py"
+healthcheckPath = "/api/stats"
+restartPolicyType = "ON_FAILURE"

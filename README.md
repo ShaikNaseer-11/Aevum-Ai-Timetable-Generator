@@ -1,44 +1,57 @@
 # Aevum: AI Clash-Free Timetable Generator
 
-**AI-powered timetable generation for faculty, classrooms and labs**
-Centre for Artificial Intelligence | Session: Jan-June 2026
+**AI-powered timetable generation for faculty, classrooms, and labs**  
+Centre for Artificial Intelligence | Session: Jan–June 2026
 
-> By **Shaik Naseer**
+> By **Shaik Naseer**, Toshif Ali, and Aditya Yadav
+
+**Live Deployment:** https://aevum-ai-timetable-generator.up.railway.app
 
 ---
 
 ## Overview
 
-Aevum is a web application that automatically generates optimized, conflict-free class timetables for educational institutions. It models scheduling as a **Constraint Satisfaction Problem (CSP)** and solves it with **greedy construction followed by hill-climbing optimization**.
+Aevum is a full-stack web application that automatically generates optimized, conflict-free academic timetables. It models institutional scheduling as a **Constraint Satisfaction Problem (CSP)** solved with **greedy construction, hill-climbing optimization, and smoothing** while enforcing hard constraints, room/lab restrictions, faculty slot preferences, and synchronized common subjects.
 
 ### Key Features
-- **Automated generation:** a full timetable in about 5 seconds
-- **Clash prevention:** faculty, room and class overlaps are treated as hard constraints
-- **Constraint-aware:** hard and soft constraints, faculty preferred slots, synchronised common subjects
-- **Lab handling:** lab subjects are placed in lab rooms
-- **Conflict analysis:** every violation is detected and explained
-- **Configurable:** days, periods, short breaks and lunch can be changed in Settings
-- **Manual editing:** add, edit or delete entries; scores and conflicts update instantly
-- **Export:** CSV, JSON and print-ready output
-- **Sample data:** pre-loaded 6th-semester data from the Centre for AI
+- **Automated CSP Scheduling:** Generates conflict-free weekly schedules across multiple classes and sections.
+- **Hard & Soft Constraints:** Prevents faculty, room, and class overlaps while optimizing workload balance, consecutive lecture caps, and lab-room matching.
+- **Room & Lab Constraints:** Enforces lab-only room allocation, break/lunch session boundaries, class-specific room restrictions, and synchronized common subjects.
+- **Conflict Analysis & Scoring:** Inspects schedules for overlaps, daily limits, room mismatches, and preference violations with detailed fitness breakdowns.
+- **Manual Editing:** Add, edit, or delete individual timetable entries with instant fitness and conflict recalculation.
+- **Dynamic Configuration:** Configure active weekdays, period counts, durations, short breaks, and lunch breaks from the Settings page.
+- **Export & Print:** Export schedules to formula-injection-safe CSV, JSON, or print-ready layouts.
+- **Accessible UI:** Keyboard-navigable sidebar, skip link, ARIA landmarks and dialog focus trapping, `aria-live` status updates, `:focus-visible` indicators, and `prefers-reduced-motion` support.
+- **Security Hardening:** Strict Pydantic schema validation, configurable CORS, security response headers (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), and XSS-safe frontend rendering.
+- **Automated Testing:** Unit tests for the CSP engine and in-process integration tests for the FastAPI API.
 
 ---
 
-## How to Run
+## Live Application
+
+- **Production URL:** https://aevum-ai-timetable-generator.up.railway.app
+- **Health Check Endpoint:** `GET /api/stats`
+
+---
+
+## How to Run Locally
 
 ### Prerequisites
-- Python 3.10 or newer
+- Python 3.11 (see `.python-version`; compatible with Python 3.10+)
 
-### Steps
+### Setup & Start
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/<your-username>/aevum-ai-timetable-generator.git
 cd aevum-ai-timetable-generator
 
-# 2. (Optional) create a virtual environment
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+# 2. Create and activate a virtual environment
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
 
 # 3. Install dependencies
 pip install -r requirements.txt
@@ -47,113 +60,127 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Then open **https://aevum-ai-timetable-generator.up.railway.app** in your browser. The database is created and seeded automatically on first start.
+Open **http://localhost:8000** in your browser. The SQLite database (`timetable.db`) and `config.json` are initialized and seeded automatically on first startup.
+
+---
+
+## Running Tests
+
+Run the full unit and API integration test suite from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+What the suite covers:
+- `tests/test_ai_engine.py` — time parsing, `OccupancyTracker` O(1) lookups and common-subject sharing, conflict-free schedule generation, and conflict detection.
+- `tests/test_api.py` — CRUD validation, duplicate-code handling, common-class assignment, timetable generation/editing, CSV formula-injection neutralization, security headers, CORS rules, settings persistence, and accessibility markup checks.
 
 ---
 
 ## System Architecture
 
-```
-+--------------+     +--------------+     +--------------+
-|   Frontend   |---->|   Backend    |---->|  AI Engine   |
-| (HTML/CSS/JS)|<----|  (FastAPI)   |<----|  (CSP Solver)|
-+--------------+     +------+-------+     +--------------+
-                            |
-                     +------v-------+
-                     |   Database   |
-                     |   (SQLite)   |
-                     +--------------+
+```text
++---------------+      +---------------+      +---------------+
+|   Frontend    | ---> |    Backend    | ---> |   AI Engine   |
+| (HTML/CSS/JS) | <--- |   (FastAPI)   | <--- |  (CSP Solver) |
++---------------+      +-------+-------+      +---------------+
+                               |
+                       +-------v-------+
+                       |   Database    |
+                       |   (SQLite)    |
+                       +---------------+
 ```
 
 ### Technology Stack
 | Component | Technology |
 |-----------|-----------|
-| Frontend | HTML5, CSS3, JavaScript (single-page app) |
-| Backend | Python, FastAPI |
-| Database | SQLite with SQLAlchemy ORM |
-| Validation | Pydantic |
-| AI Engine | CSP solver (pure Python) |
+| Frontend | HTML5, CSS3, Vanilla JavaScript (SPA) |
+| Backend | Python, FastAPI, Pydantic v2 |
+| Database | SQLite with SQLAlchemy 2.0 ORM |
+| AI Engine | Pure-Python CSP Solver (Greedy + Hill Climbing + Smoothing) |
 | Server | Uvicorn (ASGI) |
+| Hosting | Railway (`railway.toml` + Railpack) |
 
 ---
 
-## AI Algorithm
+## AI Scheduling Engine
 
-### Hard Constraints (must never be violated)
-- **C1:** a faculty member cannot be in two rooms at the same time
-- **C2:** a room cannot host two classes at the same time
-- **C3:** a class cannot have two subjects at the same time
-- Rooms are limited to their permitted classes and subjects
-- Common subjects are synchronised across classes
+### Hard Constraints
+- **C1:** A faculty member cannot be in two rooms at the same time (except synchronized common subjects).
+- **C2:** A room cannot host two classes at the same time (except synchronized common subjects).
+- **C3:** A class cannot have two subjects scheduled at the same time.
+- Lab/project sessions must be assigned to lab rooms without crossing lunch or short breaks.
+- Room-to-class and room-to-subject restrictions are enforced.
 
-### Soft Constraints (quality optimization)
-- **S1:** avoid gaps in faculty days
-- **S2:** at most 2 continuous lectures
-- **S3:** balanced daily workload
-- **S4:** labs placed in lab rooms
-- Each subject spread across different days
+### Soft Constraints
+- **S1:** Minimize gaps in faculty daily schedules.
+- **S2:** Limit continuous lectures to at most 2 hours.
+- **S3:** Balance daily workload and subject distribution across the week.
+- **S4:** Honor faculty morning, afternoon, and specific period preferences.
 
 ### Phases
-1. **Greedy construction:** most-constrained classes are placed first
-2. **Hill-climbing optimization:** slots are swapped to remove violations and improve the score
-3. **Best-attempt selection:** several attempts run and the best valid schedule is kept
-
-**Fitness score** combines a hard-constraint score and a soft-constraint score. Any violation is penalised heavily, which triggers more optimization.
-
-If the input data is over-constrained (for example, too few rooms or faculty), the engine still returns its best result and reports each remaining violation with a reason.
-
----
-
-## Sample Data (6th Semester)
-
-Seed data comes from the Centre for AI 6th-semester master timetable and includes faculty, subjects, rooms, classes and faculty-subject and class-subject assignments. You can add, edit or delete all of them from the Data Management page.
+1. **Greedy Construction:** Schedules constrained labs, common subjects, and preferred slots first.
+2. **Hill-Climbing Optimization:** Performs targeted slot swaps and moves to resolve conflicts and improve fitness.
+3. **Smoothing & Backfill:** Balances daily subject distribution and populates remaining gaps before final scoring.
 
 ---
 
 ## Project Structure
 
-```
-aevum-ai-timetable-generator/
-├── run.py                  # Entry point: starts the server
+```text
+AI-Time-Table-main/
+├── run.py                  # Application entry point (Uvicorn server)
 ├── requirements.txt        # Python dependencies
-├── README.md
-├── LICENSE
+├── railway.toml            # Railway build & deploy configuration
+├── config.json             # Dynamic weekdays, period timings, and break settings
+├── .python-version         # Pinned Python version
 ├── .gitignore
+├── .railwayignore
+├── README.md
 ├── backend/
 │   ├── __init__.py
-│   ├── main.py             # FastAPI server and all API routes
-│   ├── models.py           # SQLAlchemy and Pydantic models
-│   ├── database.py         # DB setup and seed data
-│   ├── config.py           # Days, periods and break settings
-│   └── ai_engine.py        # CSP solver
-└── static/
-    ├── index.html          # Main single-page app
-    ├── css/styles.css      # Design system
-    └── js/app.js           # Frontend logic
+│   ├── main.py             # FastAPI app, security middleware, and REST API routes
+│   ├── models.py           # SQLAlchemy ORM models and Pydantic validation schemas
+│   ├── database.py         # SQLite setup, auto-migrations, and 6th-sem seed data
+│   ├── config.py           # Configuration loader/saver
+│   └── ai_engine.py        # CSP solver, OccupancyTracker, and conflict detector
+├── static/
+│   ├── index.html          # Accessible single-page application shell
+│   ├── css/styles.css      # Design system, focus states, and print styles
+│   └── js/app.js           # SPA router, API client, CRUD modals, and timetable grid
+└── tests/
+    ├── __init__.py
+    ├── asgi_client.py      # Zero-dependency in-process ASGI test client
+    ├── test_ai_engine.py   # CSP engine and conflict detection unit tests
+    └── test_api.py         # End-to-end API, security, and accessibility tests
 ```
 
-`timetable.db` and `config.json` are created automatically on first run.
+---
+
+## Deployment (Railway)
+
+Configured via `railway.toml` (`RAILPACK` builder, `python run.py` start command, and `/api/stats` health check):
+
+```bash
+railway up --detach
+```
+
+Optional environment variables:
+- `PORT`: Listening port (set automatically by Railway; defaults to `8000`).
+- `CORS_ORIGINS`: Comma-separated list of allowed CORS origins (defaults to `http://localhost:8000,http://127.0.0.1:8000` plus `RAILWAY_PUBLIC_DOMAIN` when deployed on Railway).
 
 ---
 
 ## Pages
 
-1. **Dashboard:** statistics and quick actions
-2. **Data Management:** CRUD for faculty, subjects, rooms, classes and assignments
-3. **Generate Timetable:** AI generation with parameter control
-4. **View Timetable:** interactive grid with class filtering, breaks and lunch
-5. **Conflict Analysis:** conflict detection and reporting
-6. **Export and Download:** CSV, JSON and print
-7. **Settings:** active days, period timings and breaks
-
----
-
-## Future Enhancements
-- Machine-learning-based scheduling prediction
-- Mobile app
-- Cloud database support
-- Drag-and-drop editing
-- Multi-semester management
+1. **Dashboard:** Live entity counts, quick actions, and recent timetable scores.
+2. **Data Management:** Full CRUD for Faculty, Subjects, Rooms, Classes, Faculty–Subject assignments, Class–Subject assignments, and Timings.
+3. **Generate Timetable:** Run the CSP optimizer for selected or all classes.
+4. **View Timetable:** Interactive weekly grid with class filter, break/lunch rows, and conflict indicators.
+5. **Conflict Analysis:** Detailed breakdown of any remaining constraint or preference violations.
+6. **Export & Download:** CSV export, JSON download, and print view.
+7. **Settings:** Configure active weekdays, auto-generated period slots, short breaks, and lunch duration.
 
 ---
 
